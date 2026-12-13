@@ -104,7 +104,9 @@ jobs:
           uv -v run --python ${{ matrix.py }} --locked -w cffi pytest --numprocesses=auto --hypothesis-profile=${HYPOTHESIS_PROFILE} -v
 
       - name: Test Rust Backend
-        if: matrix.arch != 'x86'
+        # PyO3 0.30 supports Python 3.9 and up, so the Rust backend cannot be
+        # built on 3.8.
+        if: matrix.arch != 'x86' && matrix.py != '3.8'
         env:
           PYTHON_ZSTANDARD_IMPORT_POLICY: 'rust'
         run: |

@@ -21,8 +21,6 @@ jobs:
           - 'cp313t'
           - 'cp314'
           - 'cp314t'
-          - 'cp315'
-          - 'cp315t'
         arch:
           - 'aarch64'
           - 'x86_64'
@@ -82,23 +80,23 @@ jobs:
             image: 'manylinux2014'
           - py: 'cp314t'
             image: 'manylinux2014'
-          - py: 'cp315'
-            image: 'manylinux2014'
-          - py: 'cp315t'
-            image: 'manylinux2014'
           # Drop support for musllinux_1_1 on 3.14+
           - py: 'cp314'
             image: 'musllinux_1_1'
           - py: 'cp314t'
             image: 'musllinux_1_1'
-          - py: 'cp315'
-            image: 'musllinux_1_1'
-          - py: 'cp315t'
-            image: 'musllinux_1_1'
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     env:
       CIBW_ARCHS: ${{ matrix.arch }}
       CIBW_BUILD: ${{ matrix.py }}-${{ matrix.abi }}_${{ matrix.arch }}
+      # cibuildwheel v3 only builds the free-threaded cp313t/cp314t wheels when
+      # this group is enabled; the cp315 pass below runs v4 which rejects it.
+      CIBW_ENABLE: 'cpython-freethreading'
+      # cffi >= 2.1.0 needs the py38deps backport below Python 3.10, both to
+      # build the CFFI backend and to run its tests.
+      CIBW_ENVIRONMENT: >-
+        ${{ (matrix.py == 'cp38' || matrix.py == 'cp39') &&
+        'PIP_EXTRA_INDEX_URL=https://py38deps.github.io/py38deps/simple/ UV_EXTRA_INDEX_URL=https://py38deps.github.io/py38deps/simple/ UV_INDEX_STRATEGY=unsafe-best-match' || '' }}
       CIBW_BUILD_FRONTEND: 'build[uv]'
       CIBW_BUILD_VERBOSITY: '1'
       # Strip debug symbols from all ELF files so wheels stay small.
@@ -107,6 +105,62 @@ jobs:
       CIBW_MANYLINUX_X86_64_IMAGE: quay.io/pypa/${{ matrix.image }}_x86_64:${{ matrix.image_tag || 'latest' }}
       CIBW_MUSLLINUX_AARCH64_IMAGE: quay.io/pypa/${{ matrix.image }}_aarch64:${{ matrix.image_tag || 'latest' }}
       CIBW_MUSLLINUX_X86_64_IMAGE: quay.io/pypa/${{ matrix.image }}_x86_64:${{ matrix.image_tag || 'latest' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.10"
+
+      - name: Build wheels
+        run: |
+          uvx -p 3.13 cibuildwheel@3.2.0
+
+      - name: Upload Wheel
+        if: ${{ !endsWith(matrix.py, 't') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.py }}-${{ matrix.arch }}-${{ matrix.abi }}-${{ matrix.image }}
+          path: ./wheelhouse/*.whl
+
+  linux-cp315:
+    strategy:
+      fail-fast: false
+
+      matrix:
+        py:
+          - 'cp315'
+          - 'cp315t'
+        arch:
+          - 'aarch64'
+          - 'x86_64'
+        abi:
+          - 'manylinux'
+          - 'musllinux'
+        image:
+          - 'manylinux_2_28'
+          - 'musllinux_1_2'
+        exclude:
+          # Cancel out abi - image mismatch.
+          - abi: 'manylinux'
+            image: 'musllinux_1_2'
+          - abi: 'musllinux'
+            image: 'manylinux_2_28'
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    env:
+      CIBW_ARCHS: ${{ matrix.arch }}
+      CIBW_BUILD: ${{ matrix.py }}-${{ matrix.abi }}_${{ matrix.arch }}
+      CIBW_BUILD_FRONTEND: 'build[uv]'
+      CIBW_BUILD_VERBOSITY: '1'
+      # Strip debug symbols from all ELF files so wheels stay small.
+      CIBW_REPAIR_WHEEL_COMMAND: 'auditwheel repair --strip -w {dest_dir} {wheel}'
+      CIBW_MANYLINUX_AARCH64_IMAGE: quay.io/pypa/${{ matrix.image }}_aarch64:latest
+      CIBW_MANYLINUX_X86_64_IMAGE: quay.io/pypa/${{ matrix.image }}_x86_64:latest
+      CIBW_MUSLLINUX_AARCH64_IMAGE: quay.io/pypa/${{ matrix.image }}_aarch64:latest
+      CIBW_MUSLLINUX_X86_64_IMAGE: quay.io/pypa/${{ matrix.image }}_x86_64:latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -142,6 +196,48 @@ jobs:
           - 'cp313t'
           - 'cp314'
           - 'cp314t'
+        arch:
+          - 'arm64'
+          - 'x86_64'
+    runs-on: ${{ matrix.arch == 'x86_64' && 'macos-26-intel' || 'macos-26' }}
+    env:
+      CIBW_ARCHS: ${{ matrix.arch }}
+      CIBW_BUILD: ${{ matrix.py }}-macosx_${{ matrix.arch }}
+      # cibuildwheel v3 only builds the free-threaded cp313t/cp314t wheels when
+      # this group is enabled; the cp315 pass below runs v4 which rejects it.
+      CIBW_ENABLE: 'cpython-freethreading'
+      # cffi >= 2.1.0 needs the py38deps backport below Python 3.10, both to
+      # build the CFFI backend and to run its tests.
+      CIBW_ENVIRONMENT: >-
+        ${{ (matrix.py == 'cp38' || matrix.py == 'cp39') &&
+        'PIP_EXTRA_INDEX_URL=https://py38deps.github.io/py38deps/simple/ UV_EXTRA_INDEX_URL=https://py38deps.github.io/py38deps/simple/ UV_INDEX_STRATEGY=unsafe-best-match' || '' }}
+      CIBW_BUILD_VERBOSITY: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.10"
+
+      - name: Build wheels
+        run: |
+          uvx -p 3.13 cibuildwheel@3.2.0
+
+      - name: Upload Wheel
+        if: ${{ !endsWith(matrix.py, 't') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-${{ matrix.py }}-${{ matrix.arch }}
+          path: ./wheelhouse/*.whl
+
+  macos-cp315:
+    strategy:
+      fail-fast: false
+      matrix:
+        py:
           - 'cp315'
           - 'cp315t'
         arch:
@@ -187,8 +283,6 @@ jobs:
           - 'cp313t'
           - 'cp314'
           - 'cp314t'
-          - 'cp315'
-          - 'cp315t'
         arch:
           - 'win_amd64'
           - 'win_arm64'
@@ -197,6 +291,50 @@ jobs:
           # CPython from the pythonarm64 NuGet package, which starts at 3.9.7.
           - py: 'cp38'
             arch: 'win_arm64'
+    runs-on: ${{ matrix.arch == 'win_arm64' && 'windows-11-arm' || 'windows-2025' }}
+    env:
+      CIBW_ARCHS: ${{ matrix.arch == 'win_amd64' && 'AMD64' || 'ARM64' }}
+      CIBW_BUILD: ${{ matrix.py }}-${{ matrix.arch }}
+      # cibuildwheel v3 only builds the free-threaded cp313t/cp314t wheels when
+      # this group is enabled; the cp315 pass below runs v4 which rejects it.
+      CIBW_ENABLE: 'cpython-freethreading'
+      # cffi >= 2.1.0 needs the py38deps backport below Python 3.10, both to
+      # build the CFFI backend and to run its tests.
+      CIBW_ENVIRONMENT: >-
+        ${{ (matrix.py == 'cp38' || matrix.py == 'cp39') &&
+        'PIP_EXTRA_INDEX_URL=https://py38deps.github.io/py38deps/simple/ UV_EXTRA_INDEX_URL=https://py38deps.github.io/py38deps/simple/ UV_INDEX_STRATEGY=unsafe-best-match' || '' }}
+      CIBW_BUILD_VERBOSITY: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.10"
+
+      - name: Build wheels
+        run: |
+          uvx -p 3.13 cibuildwheel@3.2.0
+
+      - name: Upload Wheel
+        if: ${{ !endsWith(matrix.py, 't') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-${{ matrix.py }}-${{ matrix.arch }}
+          path: ./wheelhouse/*.whl
+
+  windows-cp315:
+    strategy:
+      fail-fast: false
+      matrix:
+        py:
+          - 'cp315'
+          - 'cp315t'
+        arch:
+          - 'win_amd64'
+          - 'win_arm64'
     runs-on: ${{ matrix.arch == 'win_arm64' && 'windows-11-arm' || 'windows-2025' }}
     env:
       CIBW_ARCHS: ${{ matrix.arch == 'win_amd64' && 'AMD64' || 'ARM64' }}

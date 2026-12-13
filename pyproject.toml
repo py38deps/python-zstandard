@@ -57,6 +57,16 @@ typing = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+# cffi >= 2.1.0 requires Python 3.10 on PyPI; the py38deps index carries
+# the backport that covers 3.8 and 3.9.
+[[tool.uv.index]]
+name = "py38deps"
+url = "https://py38deps.github.io/py38deps/simple/"
+explicit = true
+
+[tool.uv.sources]
+cffi = { index = "py38deps", marker = "python_version < '3.10'" }
+
 [tool.ruff]
 line-length = 80
 
