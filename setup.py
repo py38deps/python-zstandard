@@ -87,7 +87,7 @@ if platform.python_implementation() == "PyPy":
 
 # cffi 2.0 only introduced no-GIL support for 3.14+.
 if sys.version_info[0:2] < (3, 14) and sysconfig.get_config_var(
-    "Py_GIL_DISABLED"
+        "Py_GIL_DISABLED"
 ):
     print(
         "cffi backend requires 3.14+ for nogil Python; disabling cffi",

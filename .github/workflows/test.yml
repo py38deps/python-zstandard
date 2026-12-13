@@ -8,11 +8,11 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - 'ubuntu-22.04'
-          - 'ubuntu-22.04-arm'
-          - 'macos-15-intel'
-          - 'macos-15'
-          - 'windows-2022'
+          - 'ubuntu-26.04'
+          - 'ubuntu-26.04-arm'
+          - 'macos-26-intel'
+          - 'macos-26'
+          - 'windows-2025'
           - 'windows-11-arm'
         py:
           - '3.8'
@@ -24,33 +24,36 @@ jobs:
           - '3.13t'
           - '3.14'
           - '3.14t'
+          - '3.15'
+          - '3.15t'
         arch:
           - 'arm64'
           - 'x86'
           - 'x64'
         exclude:
-          - os: 'ubuntu-22.04'
+          - os: 'ubuntu-26.04'
             arch: 'arm64'
-          - os: 'ubuntu-22.04'
+          - os: 'ubuntu-26.04'
             arch: 'x86'
-          - os: 'ubuntu-22.04-arm'
+          - os: 'ubuntu-26.04-arm'
             arch: 'x86'
-          - os: 'ubuntu-22.04-arm'
+          - os: 'ubuntu-26.04-arm'
             arch: 'x64'
-          - os: 'macos-15-intel'
+          - os: 'macos-26-intel'
             arch: 'arm64'
-          - os: 'macos-15-intel'
+          - os: 'macos-26-intel'
             arch: 'x86'
-          - os: 'macos-15'
+          - os: 'macos-26'
             arch: 'x86'
-          - os: 'macos-15'
+          - os: 'macos-26'
             arch: 'x64'
-          - os: 'macos-15'
+          - os: 'macos-26'
             arch: 'arm64'
             py: '3.9'
-          - os: 'windows-2022'
+          # This backport does not ship win32 builds.
+          - os: 'windows-2025'
             arch: 'x86'
-          - os: 'windows-2022'
+          - os: 'windows-2025'
             arch: 'arm64'
           - os: 'windows-11-arm'
             arch: 'x86'
@@ -75,46 +78,36 @@ jobs:
       # Activate Python development mode so we get warnings.
       PYTHONDEVMODE: '1'
     steps:
-      - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: ${{ matrix.py }}
-          architecture: ${{ matrix.arch }}
-          allow-prereleases: true
-
       - name: Install Rust
         if: matrix.arch != 'x86'
-        uses: dtolnay/rust-toolchain@b3b07ba8b418998c39fb20f53e8b695cdcc8de1b # v1
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
 
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@d9e0f98d3fc6adb07d1e3d37f3043649ddad06a1 # v6.5.0
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          version: "0.8.11"
+          version: "0.13.10"
 
       - name: Test C Backend
         run: |
-          uv -v run --locked pytest --numprocesses=auto --hypothesis-profile=${HYPOTHESIS_PROFILE} -v
+          uv -v run --python ${{ matrix.py }} --locked pytest --numprocesses=auto --hypothesis-profile=${HYPOTHESIS_PROFILE} -v
 
       - name: Test CFFI Backend
-        if: matrix.py != '3.13t'
         env:
           PYTHON_ZSTANDARD_IMPORT_POLICY: 'cffi'
         run: |
-          uv -v run --locked -w cffi pytest --numprocesses=auto --hypothesis-profile=${HYPOTHESIS_PROFILE} -v
+          uv -v run --python ${{ matrix.py }} --locked -w cffi pytest --numprocesses=auto --hypothesis-profile=${HYPOTHESIS_PROFILE} -v
 
       - name: Test Rust Backend
         if: matrix.arch != 'x86'
-        # Rust backend is currently experimental. So ignore failures in it.
-        continue-on-error: true
         env:
           PYTHON_ZSTANDARD_IMPORT_POLICY: 'rust'
         run: |
           # We need --reinstall to get uv to pick up the config settings change.
           # Unsure if this is a bug.
-          uv -v run --locked --config-settings-package 'zstandard:--global-option=--rust-backend' --reinstall pytest --numprocesses=auto --hypothesis-profile=${HYPOTHESIS_PROFILE} -v
+          uv -v run --python ${{ matrix.py }} --locked --config-settings-package 'zstandard:--global-option=--rust-backend' --reinstall pytest --numprocesses=auto --hypothesis-profile=${HYPOTHESIS_PROFILE} -v

@@ -4,10 +4,47 @@
 Version History
 ===============
 
+0.26.0 (released 2026-12-04)
+============================
+
+Backwards Compatibility Notes
+-----------------------------
+
+* Support for Python 3.9 and 3.10 has been dropped because they reached end of life.
+  Python 3.11 is the minimum supported Python version. The code should still be
+  compatible with Python 3.9 and 3.10 and removing of version checks from ``setup.py``
+  will likely yield a working install. However, this is not officially supported.
+* cibuildwheel upgrade required us to drop generating the CPython 3.13 free-threaded
+  wheels.
+
+Changes
+-------
+
+* Python 3.15 support.
+* Bundled zstd library upgraded from 1.5.7 to 1.6.0.
+* PyO3 Rust crate upgraded from 0.25 to 0.30.
+* cffi dependency version updated to >= 2.1.0 (from 1.17 on Python <3.14 and
+  2.0.0 on 3.15.) (Upgrade in support of Python 3.15 support.)
+* ``BufferWithSegmentsCollection_init`` signature changed to match ``tp_init``
+  requirements. (#282)
+* Rust backend upgraded zstd-safe 7.2 -> 8.4.
+* ``ZstdDecompressor.multi_decompress_to_buffer()`` now raises ``ValueError``
+  when empty input is given. This can avoid a division by 0 and crash. (#348,
+  #335)
+* CI now runs on Ubuntu 26.04 (versus 24.04) and Windows 2025 (versus 2022)
+  GitHub Actions runners.
+* cffi backend now correctly interpolates string error messages in
+  ``ZstdCompressionReader``'s read APIs. (#368)
+* Stream reader and writer methods have their advertised type signature
+  for ``reader`` and ``writer`` arguments loosed from ``IO[bytes]`` to
+  a custom ``Protocol`` that only requires a ``read()`` or ``write()``
+  method. This should mitigate type checking failures in cases where the
+  argument didn't implement the full IO interface. (#304)
+
 0.25.0 (released 2025-09-14)
 ============================
 
-* PyO3 Rust created upgraded from 0.24 to 0.25. (#273)
+* PyO3 Rust crate upgraded from 0.24 to 0.25. (#273)
 * We now use ``Py_REFCNT(obj)`` instead of accessing ``(*obj)->ob_refcnt`` directly.
   This fixes a nogil / multi-threaded compile error. (#201, #275)
 * A zstandard commit to fix qsort detection on BSD operating systems
