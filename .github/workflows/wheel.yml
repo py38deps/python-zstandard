@@ -18,7 +18,6 @@ jobs:
           - 'cp311'
           - 'cp312'
           - 'cp313'
-          - 'cp313t'
           - 'cp314'
           - 'cp314t'
         arch:
@@ -33,7 +32,7 @@ jobs:
           - 'musllinux_1_1'
           - 'musllinux_1_2'
         include:
-          # Drop CPython 3.8 & 3.13t on 2026-05-05
+          # Drop CPython 3.8 on 2026-05-05
           # https://github.com/pypa/manylinux/issues/1882
           # so here's tha last image that supports cp38
           # https://quay.io/repository/pypa/manylinux2014_x86_64?tab=tags
@@ -42,15 +41,6 @@ jobs:
             image: 'manylinux2014'
             image_tag: '2026.05.02-2'
           - py: 'cp38'
-            image: 'musllinux_1_2'
-            image_tag: '2026.05.02-2'
-          - py: 'cp313t'
-            image: 'manylinux2014'
-            image_tag: '2026.05.02-2'
-          - py: 'cp313t'
-            image: 'manylinux_2_28'
-            image_tag: '2026.05.02-2'
-          - py: 'cp313t'
             image: 'musllinux_1_2'
             image_tag: '2026.05.02-2'
         exclude:
@@ -89,8 +79,8 @@ jobs:
     env:
       CIBW_ARCHS: ${{ matrix.arch }}
       CIBW_BUILD: ${{ matrix.py }}-${{ matrix.abi }}_${{ matrix.arch }}
-      # cibuildwheel v3 only builds the free-threaded cp313t/cp314t wheels when
-      # this group is enabled; the cp315 pass below runs v4 which rejects it.
+      # cibuildwheel v3 only builds the free-threaded cp314t wheels when this
+      # group is enabled; the cp315 pass below runs v4 which rejects it.
       CIBW_ENABLE: 'cpython-freethreading'
       # cffi >= 2.1.0 needs the py38deps backport below Python 3.10, both to
       # build the CFFI backend and to run its tests.
@@ -193,7 +183,6 @@ jobs:
           - 'cp311'
           - 'cp312'
           - 'cp313'
-          - 'cp313t'
           - 'cp314'
           - 'cp314t'
         arch:
@@ -203,8 +192,8 @@ jobs:
     env:
       CIBW_ARCHS: ${{ matrix.arch }}
       CIBW_BUILD: ${{ matrix.py }}-macosx_${{ matrix.arch }}
-      # cibuildwheel v3 only builds the free-threaded cp313t/cp314t wheels when
-      # this group is enabled; the cp315 pass below runs v4 which rejects it.
+      # cibuildwheel v3 only builds the free-threaded cp314t wheels when this
+      # group is enabled; the cp315 pass below runs v4 which rejects it.
       CIBW_ENABLE: 'cpython-freethreading'
       # cffi >= 2.1.0 needs the py38deps backport below Python 3.10, both to
       # build the CFFI backend and to run its tests.
@@ -280,7 +269,6 @@ jobs:
           - 'cp311'
           - 'cp312'
           - 'cp313'
-          - 'cp313t'
           - 'cp314'
           - 'cp314t'
         arch:
@@ -295,8 +283,8 @@ jobs:
     env:
       CIBW_ARCHS: ${{ matrix.arch == 'win_amd64' && 'AMD64' || 'ARM64' }}
       CIBW_BUILD: ${{ matrix.py }}-${{ matrix.arch }}
-      # cibuildwheel v3 only builds the free-threaded cp313t/cp314t wheels when
-      # this group is enabled; the cp315 pass below runs v4 which rejects it.
+      # cibuildwheel v3 only builds the free-threaded cp314t wheels when this
+      # group is enabled; the cp315 pass below runs v4 which rejects it.
       CIBW_ENABLE: 'cpython-freethreading'
       # cffi >= 2.1.0 needs the py38deps backport below Python 3.10, both to
       # build the CFFI backend and to run its tests.
