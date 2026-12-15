@@ -9,7 +9,7 @@ jobs:
       matrix:
         os:
           - 'ubuntu-26.04'
-          - 'macos-26'
+          - 'macos-15'
           - 'windows-2025'
         py:
           - 'pypy-3.10'
@@ -20,7 +20,7 @@ jobs:
         exclude:
           - os: 'ubuntu-26.04'
             arch: 'x86'
-          - os: 'macos-26'
+          - os: 'macos-15'
             arch: 'x86'
           - os: 'windows-2025'
             arch: 'x86'
@@ -51,7 +51,7 @@ jobs:
       matrix:
         os:
           - 'ubuntu-26.04'
-          - 'macos-26'
+          - 'macos-15'
           - 'windows-2025'
         py:
           - 'pypy-3.10'
@@ -62,7 +62,7 @@ jobs:
         exclude:
           - os: 'ubuntu-26.04'
             arch: 'x86'
-          - os: 'macos-26'
+          - os: 'macos-15'
             arch: 'x86'
           - os: 'windows-2025'
             arch: 'x86'
